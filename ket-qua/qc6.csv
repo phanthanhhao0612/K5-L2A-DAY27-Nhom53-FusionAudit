@@ -1,0 +1,16 @@
+seq,cam,calib_step_frame,sync_signature,flags_confirmed,flags_false,main_root_cause,verdict,condition
+sequence_01,cam01,,khong,2,0,LBL,Rework,"Chỉ sửa nhãn T3 f10–19 về ~4.35 m, fill >= 0.90, size_cv < 0.05. Kiểm lại size_drift và lidar_fill_ratio về 0 cờ. Giữ cảm biến cam01."
+sequence_01,cam03,8,khong,3,0,SNS,Rework,"Hiệu chuẩn cam03 f8–19, thử bù yaw -0.90°. Trung vị mỗi nhóm xe < 0.5° và 0 cờ calib_step, calib_cusum. Giữ f0–7."
+sequence_01,cam05,,khong,0,0,,Release,Cảm biến cam05 đạt (2.44 / 2.15 px). Loại T3 f10–19 khỏi phần bàn giao đến khi sửa nhãn chung.
+sequence_02,cam01,,khong,0,0,,Release,"đạt chuẩn: 0 cờ trên 11 luật, xe đỗ 1.70 px, xe chạy 2.31 px"
+sequence_02,cam03,,khong,0,0,,Release,"đạt chuẩn: 0 cờ sau khi chốt ngưỡng moving_px=6.0, xe đỗ 1.60 px, xe chạy 3.06 px"
+sequence_02,cam05,,khong,0,0,,Release,"đạt chuẩn: 0 cờ trên 11 luật, xe đỗ 2.07 px, xe chạy 2.50 px"
+sequence_03,cam01,,khong,5,0,LBL,Rework,"Chỉ sửa nhãn T2 f6–9 (yaw 180°) và trả đúng ID T4/T6 từ f12–19, điểm nhảy f11→12. Kiểm lại yaw_flip, implied_speed, phys_accel_jump về 0 cờ. Giữ cảm biến cam01."
+sequence_03,cam03,,khong,0,0,,Release,"cảm biến cam03 sạch (xe đỗ 2.05 px, xe chạy 2.23 px); phụ thuộc sửa xong lỗi nhãn 3D T2 và T4/T6 chung của sequence_03"
+sequence_03,cam05,,co,4,0,SNS,Rework,"Đồng bộ cam05 f0–19. Kiểm tra chiều bù theo timestamp (Δt ước lượng +179.4 ms). Yêu cầu abs(a) < 0.5 px/(m/s), abs(moving-static) < 6 px và IoU >= 0.50."
+sequence_04,cam01,,khong,3,0,LBL,Rework,"Chỉ sửa nhãn T5 f0–19 về ~4.77 m (fill >= 0.90) và xóa T90 f4–11 sau đối chiếu. Kiểm lại size_plausible, no_support, iou_2d3d_low về 0 cờ. Giữ cảm biến cam01."
+sequence_04,cam03,,khong,0,0,,Release,Cảm biến cam03 đạt (1.79 / 2.92 px). Không thấy T5 hoặc T90 trong góc nhìn này.
+sequence_04,cam05,,khong,2,0,MDL,Rework,"Kiểm chéo nhãn chung trên cam05. Xóa T90 f4–11 (MDL, IoU 0.04), kiểm lại T5 f0–19 (LBL, fill >= 0.90). Yêu cầu 0 cờ iou_2d3d_low và lidar_fill_ratio. Giữ cảm biến cam05."
+sequence_05,cam01,,chua_kiem,0,0,chua_kiem,Hold,chờ coach phát day27_holdout_seq05.zip sau tag lock-d27; chạy đúng 1 lần fusion_checks_l2.py với ngưỡng đã khóa và dùng quỹ 6 lượt còn lại để xác nhận
+sequence_05,cam03,,chua_kiem,0,0,chua_kiem,Hold,chờ coach phát day27_holdout_seq05.zip sau tag lock-d27; chạy đúng 1 lần fusion_checks_l2.py với ngưỡng đã khóa và dùng quỹ 6 lượt còn lại để xác nhận
+sequence_05,cam05,,chua_kiem,0,0,chua_kiem,Hold,chờ coach phát day27_holdout_seq05.zip sau tag lock-d27; chạy đúng 1 lần fusion_checks_l2.py với ngưỡng đã khóa và dùng quỹ 6 lượt còn lại để xác nhận

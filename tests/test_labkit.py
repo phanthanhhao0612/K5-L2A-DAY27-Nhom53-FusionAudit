@@ -62,6 +62,8 @@ def main():
         out.mkdir()
         assert any("TEAM.md" in p for p in check_submission(out, "team", root=root))
         fill(root)
+        # Keep the synthetic roster for tests that refer to fixed names and MSSVs.
+        fixture_team = (root / "TEAM.md").read_text(encoding="utf-8")
         # Real starter TEAM.md filled (keeping bottom ## Cá nhân section) must PASS
         real_team = (
             (ROOT / "TEAM.md").read_text(encoding="utf-8")
@@ -78,9 +80,10 @@ def main():
         assert not [p for p in check_submission(out, "team", root=root) if "commit" not in p]
 
         # TEAM.md leaving '...' in Họ tên must FAIL
-        (root / "TEAM.md").write_text(real_team.replace("Nguyen Van An", "..."), encoding="utf-8")
+        assert "Nguyen Van An" in fixture_team
+        (root / "TEAM.md").write_text(fixture_team.replace("Nguyen Van An", "..."), encoding="utf-8")
         assert any("TEAM.md" in p for p in check_submission(out, "team", root=root))
-        (root / "TEAM.md").write_text(real_team, encoding="utf-8")
+        (root / "TEAM.md").write_text(fixture_team, encoding="utf-8")
 
         # Valid submit (includes chua_kiem + Hold with empty main_root_cause)
         problems = check_submission(out, "submit", root=root)

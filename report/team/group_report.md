@@ -1,30 +1,53 @@
-# Báo cáo nhóm · Day 27
+# Báo cáo nhóm · Day 27 (Nhóm 53 — K5-L2A)
 
 ## 1. Thông tin nhóm
 
-- Tên nhóm: ...
-- Nhánh thực hiện: A / B / C
-- Danh sách thành viên, MSSV và phân công vai: xem [TEAM.md](../../TEAM.md)
+- **Tên nhóm:** Nhom53
+- **Lớp / Level:** K5-L2A
+- **Nhánh thực hiện:** C (gồm các luật nhánh B, CUSUM, hồi quy và Xưởng tính năng CVAT)
+- **Repo nhóm:** `K5-L2A-DAY27-Nhom53-FusionAudit`
+- **Danh sách thành viên, MSSV và phân công vai:** xem [TEAM.md](../../TEAM.md)
+  - `P1` — Phan Thanh Hào (`2A202603165`): Trưởng guideline, phụ trách CVAT `sequence_01`.
+  - `P2` — Nguyễn Thanh Thản (`2A202603202`): Người chạy lệnh & kỹ thuật (luật Nhánh B/C, `lock-d27`, `fusion_doctor.py`), phụ trách CVAT `sequence_02`.
+  - `P3` — Đào Quang Tuấn (`2A202603194`): Trưởng nhật ký kiêm Điều phối (`audit_log.csv`, `check_report.md`, `group_report.md`, `present.pdf`), phụ trách CVAT `sequence_03`.
+  - `P4` — Nguyễn Đại (`2A202603072`): Trưởng QC (`qc6.csv`, `decision.md`, phân biệt calibration vs đồng bộ), phụ trách CVAT `sequence_04`.
 
-## 2. Tóm tắt ngưỡng và kết quả kiểm định
+## 2. Tóm tắt ngưỡng và kết quả kiểm định (`sequence_01..04`)
 
-- Bảng ngưỡng đã khóa tại tag `lock-d27`: xem `ket-qua/thresholds.yaml`
-- Bảng đúng/sai bộ kiểm tra và tách calibration vs đồng bộ: xem `ket-qua/check_report.md`
-- Quỹ lượt mở ảnh đã dùng: `... / 30` lượt (chi tiết trong `ket-qua/audit_log.csv`)
+- **Bảng ngưỡng thực hành 01–04, dùng để tạo mốc `lock-d27`:** xem [ket-qua/thresholds.yaml](../../ket-qua/thresholds.yaml).
+  - Giữ nguyên tiêu chí lô `calib_deg: 0.5` (`≈ 9 px` tại tâm ảnh với `fx = 1000 px`).
+  - Nhóm chọn 6 ngưỡng bắt buộc và cấu hình thêm 5 luật B/C dựa trên 41 track và 208 cặp camera–frame đối chứng (tinh chỉnh `moving_px: 3.5 -> 6.0` và `calib_min_frames: 2 -> 3` sau khi ghi nhận 1 cờ sai trên `sequence_02 cam03 f1–2` ở vòng thử đầu).
+- **Bảng đúng/sai bộ kiểm tra và tách calibration vs đồng bộ:** xem [ket-qua/check_report.md](../../ket-qua/check_report.md).
+  - Precision tổng hợp trên 11 luật (6 luật gốc + 5 luật Nhánh B/C): **`19 / 19`** cờ đúng (`0` cờ sai trên `sequence_02` sạch).
+  - Ước lượng Recall (Nhánh C): **`7 / 7`** lỗi độc lập nhóm đã xác nhận (mẫu số là tập lỗi nhóm tìm được, không có nhãn chuẩn golden).
+  - **Tách Calibration vs Đồng bộ định lượng:**
+    - `sequence_01 cam03` (`f8–19`): xe đỗ nhảy `1.37 -> 18.71 px`, xe chạy nhảy `2.89 -> 20.53 px`, CUSUM tĩnh báo đúng điểm đổi **frame 8** (`S_max = 167.4 px`), hồi quy `a = -0.100 ≈ 0`, `b = +20.70 px`, góc xoay sai `+0.90°` → **Calibration (`SNS`)**.
+    - `sequence_03 cam05` (`f0–19`): xe đỗ khớp sát (`2.08 px`), xe chạy lệch mạnh (`9.59 px`; `f0–9: 12.48 px`), CUSUM tĩnh = `0.0 px`, hồi quy `a = +1.981 px/(m/s)`, `b = +1.28 px`, độ trễ ước lượng `Δt ≈ +179.4 ms` → **Đồng bộ thời gian (`SNS` / `PRC`)**.
+- **Quỹ lượt mở ảnh đã dùng:** **`24 / 30` lượt** (`sequence_01`: 6, `sequence_02`: 4, `sequence_03`: 8, `sequence_04`: 6; tối đa `2/3` lượt mỗi track; còn dự phòng **`6` lượt** cho `sequence_05`). Chi tiết trong [ket-qua/audit_log.csv](../../ket-qua/audit_log.csv).
 
-## 3. Kết quả sequence kiểm tra (sequence 05)
+## 3. Kết quả sequence kiểm tra (`sequence_05` hold-out)
 
-Tóm tắt cờ phát hiện trong `ket-qua/flags_holdout.csv` sau tag `lock-d27`:
-
-...
+- Chưa nhận gói `day27_holdout_seq05.zip`. [Tệp hold-out](../../ket-qua/flags_holdout.csv) chỉ có tiêu đề cột. Chưa có kết quả để đánh giá. Sau khi đẩy tag `lock-d27` và nhận gói từ coach, nhóm sẽ chạy đúng một lần với ngưỡng tại mốc khóa.
+- Trong [ket-qua/qc6.csv](../../ket-qua/qc6.csv) và [ket-qua/decision.md](../../ket-qua/decision.md), cả 3 camera của `sequence_05` được ghi là `sync_signature = chua_kiem`, `verdict = Hold` kèm điều kiện chạy 1 lần sau `lock-d27` và dùng tối đa `6` lượt mở ảnh dự phòng để xác nhận cờ.
 
 ## 4. Quyết định bàn giao và điều kiện
 
-Tổng hợp quyết định theo đơn vị nhỏ nhất (chi tiết trong `ket-qua/qc6.csv` và `ket-qua/decision.md`):
+Phiếu QC gắn cờ nhãn 3D với camera dùng để kiểm chứng. Khi mã gốc là LBL hoặc MDL, chỉ sửa track được nêu và giữ cảm biến. Mỗi cờ tính một lần. Tổng hợp quyết định theo đơn vị nhỏ nhất (chi tiết trong [ket-qua/qc6.csv](../../ket-qua/qc6.csv) và [ket-qua/decision.md](../../ket-qua/decision.md)):
 
-...
+- **`sequence_01`:** **Rework** `cam03 f8–19` (`SNS`, hiệu chuẩn lại yaw bù `~ -0.90°` để lệch `< 0.5°`) và **Rework** `track T3 f10–19` (`LBL`, thu gọn `l` từ `5.44 m` về `~4.35 m` khớp cụm LiDAR); **Release** cảm biến `cam01`, `cam05` và đoạn `cam03 f0–7`.
+- **`sequence_02`:** **Release** toàn bộ sequence (`cam01/03/05`, `T1..T10`, `0` cờ trên cả 11 luật, đã kiểm mẫu 4 lượt).
+- **`sequence_03`:** **Rework** `cam05 f0–19` (`SNS/PRC`, đồng bộ lại timestamp sau khi kiểm tra chiều bù với `Δt ≈ +179.4 ms`, để `abs(a) < 0.5 px/(m/s)`), **Rework** `T2 f6–9` (`LBL`, xoay trả yaw `180°`), và **Rework** cặp `T4–T6 f12–19` (`LBL`, tách hoán đổi ID tại `f11->12`); **Release** cảm biến `cam01`, `cam03`.
+- **`sequence_04`:** **Rework** `T5 f0–19` (`LBL`, thu gọn `l` từ `9.50 m` về `~4.77 m` khớp LiDAR) và **Rework** `T90 f4–11` (`MDL/LBL`, xóa box ma `0` điểm LiDAR, `IoU = 0.04`); **Release** cảm biến cả 3 camera (riêng `cam03` sạch hoàn toàn và không chứa `T5`/`T90`).
+- **`sequence_05`:** **Hold** (`chua_kiem`) chờ gói hold-out từ coach sau tag `lock-d27`.
 
-## 5. Tổng hợp đóng góp và phần nâng cao (nếu có)
+## 5. Tổng hợp đóng góp và phần nâng cao
 
-- Chi tiết đóng góp cá nhân và Exit ticket nằm trong từng tệp `report/team/<MSSV>_<HoTen>.md`.
-- Nếu có làm phần cộng điểm Xưởng tính năng CVAT: xem `ket-qua/cvat_features.md` và mã trong `ket-qua/tinh-nang/`.
+- **Đóng góp cá nhân & Exit ticket (4 thành viên):**
+  - [2A202603165_PhanThanhHao.md](2A202603165_PhanThanhHao.md)
+  - [2A202603202_NguyenThanhThan.md](2A202603202_NguyenThanhThan.md)
+  - [2A202603194_DaoQuangTuan.md](2A202603194_DaoQuangTuan.md)
+  - [2A202603072_NguyenDai.md](2A202603072_NguyenDai.md)
+- **Xưởng tính năng CVAT** — [Ba thẻ tính năng và cách đo](../../ket-qua/cvat_features.md) được triển khai trong [Fusion Doctor](../../ket-qua/tinh-nang/fusion_doctor.py). Mô phỏng bù yaw −0.90° tại 01/cam03 f8–19 giảm trung vị từ 18.71 xuống 2.24 px. Trên cùng 48 quan sát xe đỗ dùng để chọn góc, số quan sát dưới 0.5° tăng từ 0/48 lên 48/48.
+- [Báo cáo HTML](../../ket-qua/tinh-nang/fusion_doctor_report.html) đề xuất 12 lượt, 11/12 khớp nhật ký. Tại 02/cam01 f10, công cụ chọn T4 còn nhóm xem T6. Đây là so sánh hồi cứu. Nhóm thực tế dùng 24 lượt.
+- **Trình bày** — [5 slide chính và 1 slide demo](../../ket-qua/present.pdf). Slide 4 ghi trạng thái chờ hold-out.
+- **Kiểm tra hỗ trợ AI** — Dùng mã và số liệu để rà soát báo cáo, slide và công cụ. Đã đối chiếu 41 dòng sức khỏe track và 19 cờ với kết quả chạy lại 01–04, kiểm quỹ lượt bằng nhật ký và tính lại góc bù. Không cung cấp ảnh camera cho AI.
