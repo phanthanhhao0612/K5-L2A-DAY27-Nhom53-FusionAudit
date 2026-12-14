@@ -1,0 +1,6 @@
+seq,kind,cam,track_id,frame_from,frame_to,rule,value,checked,correct
+sequence_01,calib,cam03,,8,19,calib_step,1.10 deg,yes,yes
+sequence_01,label,,3,10,19,size_drift,25% vs first frames,yes,yes
+sequence_01,calib,cam03,,8,19,calib_cusum,cusum=167.4px med=18.8px,yes,yes
+sequence_01,label,,3,10,19,lidar_fill_ratio,fill=0.80,yes,yes
+sequence_01,support,cam03,7,15,19,iou_2d3d_low,IoU=0.44,yes,yes

@@ -17,12 +17,17 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from day27_geometry import points_in_box, project_box, read_pcd_xyz, velo_to_cam
+from day27_geometry import euler_xyz, points_in_box, project_box, read_pcd_xyz, velo_to_cam
 
 DEFAULTS = {
     "calib_deg": 0.5, "calib_min_frames": 3, "moving_px": 6.0, "moving_speed_ms": 1.0,
     "size_cv": 0.05, "yaw_jump_deg": 120, "v_max_car_ms": 50, "no_support_frames": 3,
     "min_points": 10, "match_gate_px": 120,
+    "cusum_k_px": 4.5, "cusum_h_px": 12.0,
+    "sync_slope_min": 0.5, "sync_intercept_max": 5.0, "sync_corr_min": 0.3,
+    "min_fill_ratio": 0.85, "fill_min_frames": 3,
+    "min_iou_2d3d": 0.50, "iou_min_frames": 3,
+    "max_accel_ms2": 100.0,
     "car_size_range": {"l": [3.0, 6.0], "w": [1.4, 2.3], "h": [1.2, 2.2]},
     "rules_on": ["calib_step", "moving_only", "size_plausible", "size_drift", "implied_speed", "no_support"],
 }
@@ -217,6 +222,145 @@ def rule_template(ctx):
         bad = [r["frame"] for r in rows if (r["z"] - r["h"] / 2) - (-1.8) > 0.3]
         for start, end in runs(bad):
             out.append(flag(ctx, "label", "floating", "bottom > 0.3 m above ground", "", tid, start, end))
+    return out
+
+
+def _iou_2d(a, b):
+    x0, y0 = max(a[0], b[0]), max(a[1], b[1])
+    x1, y1 = min(a[2], b[2]), min(a[3], b[3])
+    inter = max(0.0, x1 - x0) * max(0.0, y1 - y0)
+    area_a = max(0.0, a[2] - a[0]) * max(0.0, a[3] - a[1])
+    area_b = max(0.0, b[2] - b[0]) * max(0.0, b[3] - b[1])
+    return inter / max(area_a + area_b - inter, 1e-9)
+
+
+@rule("calib_cusum")
+def calib_cusum(ctx):
+    """Branch C: one-sided CUSUM on per-camera static-object residual to detect calibration step change-point."""
+    th, out = ctx["th"], []
+    k_ref, h_lim = float(th["cusum_k_px"]), float(th["cusum_h_px"])
+    for cam in sorted(ctx["calib"]["intrinsic"]):
+        by_frame = {}
+        for r in ctx["residuals"]:
+            if r["cam"] == cam and not r["moving"]:
+                by_frame.setdefault(r["frame"], []).append(r["px"])
+        if not by_frame:
+            continue
+        s_val, start_frame, peak_s = 0.0, None, 0.0
+        frames = sorted(by_frame)
+        for f in frames:
+            med = float(np.median(by_frame[f]))
+            s_val = max(0.0, s_val + (med - k_ref))
+            peak_s = max(peak_s, s_val)
+            if start_frame is None and s_val > h_lim:
+                start_frame = f
+        if start_frame is not None:
+            med_after = float(np.median([np.median(by_frame[f]) for f in frames if f >= start_frame]))
+            out.append(flag(ctx, "calib", "calib_cusum",
+                            f"cusum={peak_s:.1f}px med={med_after:.1f}px", cam, "", start_frame, frames[-1]))
+    return out
+
+
+@rule("sync_vel_reg")
+def sync_vel_reg(ctx):
+    """Branch C: linear regression residual_px = a * speed_ms + b per camera to isolate time-sync lag."""
+    th, out = ctx["th"], []
+    for cam in sorted(ctx["calib"]["intrinsic"]):
+        rows = [r for r in ctx["residuals"] if r["cam"] == cam]
+        if len(rows) < 10:
+            continue
+        xs = np.array([ctx["speeds"][r["track_id"]] for r in rows], float)
+        ys = np.array([r["px"] for r in rows], float)
+        if xs.std() < 1.0 or ys.std() < 1e-6:
+            continue
+        slope, intercept = np.polyfit(xs, ys, 1)
+        corr = float(np.corrcoef(xs, ys)[0, 1])
+        if slope > th["sync_slope_min"] and intercept < th["sync_intercept_max"] and corr > th["sync_corr_min"]:
+            frames = sorted({r["frame"] for r in rows})
+            out.append(flag(ctx, "sync", "sync_vel_reg",
+                            f"a={slope:+.2f}px/(m/s) b={intercept:.1f}px r={corr:.2f}",
+                            cam, "", frames[0], frames[-1]))
+    return out
+
+
+@rule("lidar_fill_ratio")
+def lidar_fill_ratio(ctx):
+    """Branch B: longitudinal LiDAR point span covers too little of the cuboid length l (oversized/drifted box)."""
+    th, out = ctx["th"], []
+    clouds = {}
+    for tid, rows in ctx["tracks"].items():
+        bad, ratios = [], {}
+        for r in rows:
+            f = r["frame"]
+            if f not in clouds:
+                clouds[f] = read_pcd_xyz(ctx["dir"] / f"lidar/{f:06d}.pcd")
+            cloud = clouds[f]
+            above = cloud[cloud[:, 2] > r["z"] - r["h"] / 2 + 0.2]
+            rot = euler_xyz(0.0, 0.0, r["yaw"])
+            loc = (above - np.array([r["x"], r["y"], r["z"]])) @ rot
+            mask = ((np.abs(loc[:, 0]) <= r["l"] / 2 + 0.1) &
+                    (np.abs(loc[:, 1]) <= r["w"] / 2 + 0.1) &
+                    (np.abs(loc[:, 2]) <= r["h"] / 2 + 0.1))
+            pts_in = loc[mask]
+            if len(pts_in) >= th["min_points"]:
+                fill = float((pts_in[:, 0].max() - pts_in[:, 0].min()) / max(r["l"], 1e-6))
+                if fill < th["min_fill_ratio"]:
+                    bad.append(f)
+                    ratios[f] = fill
+        for start, end in runs(bad, th["fill_min_frames"]):
+            med_fill = float(np.median([ratios[f] for f in range(start, end + 1)]))
+            out.append(flag(ctx, "label", "lidar_fill_ratio", f"fill={med_fill:.2f}", "", tid, start, end))
+    return out
+
+
+@rule("iou_2d3d_low")
+def iou_2d3d_low(ctx):
+    """Branch B: 2D-3D consensus IoU between projected cuboid and best 2D detection stays below threshold."""
+    th, out = ctx["th"], []
+    size = ctx["calib"]["image_size"]
+    for cam, mounts in sorted(ctx["calib"]["cam_to_velo_by_frame"].items()):
+        intrinsic = ctx["calib"]["intrinsic"][cam]
+        for tid, rows in ctx["tracks"].items():
+            bad, ious = [], {}
+            for r in rows:
+                f = r["frame"]
+                box = project_box(r, intrinsic, velo_to_cam(mounts[f]), size)
+                if box is None:
+                    continue
+                cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+                if not (0 <= cx <= size[0] and 0 <= cy <= size[1]):
+                    continue
+                dets = ctx["dets"][f].get(cam) or []
+                best_iou = max((_iou_2d(box, d) for d in dets), default=0.0)
+                if best_iou < th["min_iou_2d3d"]:
+                    bad.append(f)
+                    ious[f] = best_iou
+            for start, end in runs(bad, th["iou_min_frames"]):
+                med_iou = float(np.median([ious[f] for f in range(start, end + 1)]))
+                out.append(flag(ctx, "support", "iou_2d3d_low", f"IoU={med_iou:.2f}", cam, tid, start, end))
+    return out
+
+
+@rule("phys_accel_jump")
+def phys_accel_jump(ctx):
+    """Branch B/C: unphysical acceleration between 3 consecutive frames (catches ID switch / teleport)."""
+    th, out = ctx["th"], []
+    for tid, rows in ctx["tracks"].items():
+        bad, accs = [], {}
+        for a, b, c in zip(rows, rows[1:], rows[2:]):
+            if b["frame"] != a["frame"] + 1 or c["frame"] != b["frame"] + 1:
+                continue
+            dt1 = max(b["t"] - a["t"], 1e-6)
+            dt2 = max(c["t"] - b["t"], 1e-6)
+            vx1, vy1 = (b["x"] - a["x"]) / dt1, (b["y"] - a["y"]) / dt1
+            vx2, vy2 = (c["x"] - b["x"]) / dt2, (c["y"] - b["y"]) / dt2
+            acc = math.hypot(vx2 - vx1, vy2 - vy1) / ((dt1 + dt2) / 2)
+            if acc > th["max_accel_ms2"]:
+                bad.append(b["frame"])
+                accs[b["frame"]] = acc
+        for start, end in runs(bad):
+            peak = max(accs[f] for f in range(start, end + 1))
+            out.append(flag(ctx, "label", "phys_accel_jump", f"{peak:.0f} m/s^2", "", tid, start, end))
     return out
 
 
