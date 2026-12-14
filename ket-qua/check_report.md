@@ -42,7 +42,7 @@ Quỹ lượt mở ảnh đã sử dụng: **24 lượt** cho thực hành `sequ
 
 ### 3.1 Hai ca đối chứng
 - **Calibration (`sequence_01`, `cam03`, từ frame 8–19):** Xe đỗ (`T2, T4, T5, T6`) có độ lệch trung vị nhảy từ **`1.37 px`** (f0–7) lên **`18.71 px`** (f8–19); xe chạy (`T7, T8, T9, T10`) cũng nhảy tương ứng từ **`2.89 px`** lên **`20.53 px`** (chênh lệch moving–static chỉ `+1.82 px`). Cụ thể ở frame 8: xe đỗ `T4` lệch `19.0 px`, xe chạy `T7` lệch `23.6 px`. Hồi quy tuyến tính trên f8–19 cho độ dốc **`a = -0.100 px/(m/s) ≈ 0`** và hệ số chặn nhảy vọt **`b = +20.70 px`** (từ `1.86 px`). CUSUM tĩnh báo đúng điểm đổi tại **frame 8**. Quét góc xoay trên xe đỗ cho thấy camera xoay lệch **`+0.90°`** (bù `-0.90°` đưa độ lệch trung vị từ `18.71 px` về `2.24 px`). Kết luận: **Lỗi Calibration (`SNS`)**.
-- **Đồng bộ thời gian (`sequence_03`, `cam05`, suốt frame 0–19):** Xe đỗ (`T1, T3, T4, T5, T6`) khớp sát suốt chuỗi với trung vị **`2.08 px`** (f0–9: `1.93 px`; f10–19: `2.13 px`); trong khi xe chạy (`T7, T8, T9, T10`) lệch trung vị **`9.59 px`** toàn chuỗi (**`12.48 px`** ở f0–9; riêng `T10` ở f3 lệch `92.3 px`, `T8` ở f14 lệch `98.3 px` dọc chiều di chuyển). Hồi quy toàn chuỗi cho độ dốc dương rõ rệt **`a = +1.981 px/(m/s)`** (`r = +0.494`), hệ số chặn nhỏ **`b = +1.28 px`** (nằm trong mức nhiễu nền ~2 px), và CUSUM tĩnh bằng **`0.0 px`**. Ước lượng độ trễ hình ảnh `Δt = (err · v_img) / ||v_img||²` cho **`Δt ≈ +179.4 ms`** (IQR `[+136.7, +207.1] ms`, xấp xỉ `0.18–0.20 s`). Kết luận: **Lỗi đồng bộ thời gian (`SNS` / `PRC`)**.
+- **Đồng bộ thời gian (`sequence_03`, `cam05`, suốt frame 0–19):** Xe đỗ (`T1, T3, T4, T5, T6`) khớp sát suốt chuỗi với trung vị **`2.08 px`** (f0–9: `1.93 px`; f10–19: `2.13 px`); trong khi xe chạy (`T7, T8, T9, T10`) lệch trung vị **`9.59 px`** toàn chuỗi (**`12.48 px`** ở f0–9; hai mẫu T10 f3 và T8 f14 có dấu hiệu ghép nhầm detection, xem mục 3.3). Hồi quy toàn chuỗi cho độ dốc dương rõ rệt **`a = +1.981 px/(m/s)`** (`r = +0.494`), hệ số chặn nhỏ **`b = +1.28 px`** (nằm trong mức nhiễu nền ~2 px), và CUSUM tĩnh bằng **`0.0 px`**. Ước lượng độ trễ hình ảnh `Δt = (err · v_img) / ||v_img||²` cho **`Δt ≈ +179.4 ms`** (IQR `[+136.7, +207.1] ms`, xấp xỉ `0.18–0.20 s`). Kết luận: **Lỗi đồng bộ thời gian (`SNS` / `PRC`)**.
 
 Hai đại lượng góc có ý nghĩa khác nhau. `calib_step` quy đổi độ lệch hình chiếu sang góc tương đương bằng `atan(px/fx)`, cho **1.10°**. Quét yaw từ −2° đến +2° theo bước 0.05° trên xe đỗ cho góc bù **−0.90°**. Chỉ số thứ hai dùng để đề xuất hiệu chỉnh. Cần kiểm lại trên dữ liệu độc lập trước khi áp dụng.
 
@@ -68,7 +68,7 @@ Hai đại lượng góc có ý nghĩa khác nhau. `calib_step` quy đổi độ
 
 ### 3.3 Kiểm chứng phạm vi đồng bộ `sequence_03 cam05` theo từng xe (f0–19 hay chỉ f0–9?)
 
-Luật `moving_only` chỉ báo f0–9, vì sau f9 xe T8 và T10 rời khung nên trung vị chênh lệch theo frame chỉ còn tính trên ít xe chạy. Để biết lỗi có kéo dài sang f10–19 không, nhóm ước lượng độ trễ theo **từng xe chạy, từng frame**: `Δt = (offset · v_img) / |v_img|²`. Phép tính chỉ giữ quan sát có vận tốc ảnh ≥ 3 px/frame và detection cách tâm chiếu < 30 px. Lệnh chạy lại:
+Luật `moving_only` chỉ báo f0–9, khi chênh lệch giữa hai nhóm xe vượt ngưỡng. Ở nửa sau, ít mẫu xe chạy hơn vượt qua bộ lọc ghép 2D khi ước lượng độ trễ. Để biết lỗi có kéo dài sang f10–19 không, nhóm ước lượng độ trễ theo **từng xe chạy, từng frame**: `Δt = (offset · v_img) / |v_img|²`. Phép tính chỉ giữ quan sát có vận tốc ảnh ≥ 3 px/frame và detection cách tâm chiếu < 30 px. Lệnh chạy lại:
 
 ```text
 python ket-qua/tinh-nang/sync_dt_per_track.py sequence_03 cam05
@@ -82,7 +82,7 @@ python ket-qua/tinh-nang/sync_dt_per_track.py sequence_03 cam05
 | `02/cam05` (sequence sạch) | +4 ms (n=53) | +5 ms | +4 ms | Dao động từng mẫu trong khoảng ±60 ms |
 | `01/cam03` (ca calibration) | −3 ms (n=52) | +4 ms | −61 ms | Sau f8, giá trị nhảy dấu, từ −641 đến +27 ms: mô hình trễ không khớp, đúng với lỗi xoay camera |
 
-Kết luận: cùng một xe (T7) trễ khoảng 150–200 ms suốt f0–18 trên cam05, trong khi trên cam01 và cam03 chỉ trễ quanh 0 ms. Vậy lỗi đồng bộ kéo dài **f0–19**. `moving_only` chỉ báo f0–9 là do giới hạn mẫu, không phải do lỗi tự hết. Phạm vi Rework `cam05 f0–19` được giữ nguyên.
+T7 có 16 mẫu hợp lệ với trung vị +170 ms trên cam05. Nửa sau còn 8 mẫu ở tất cả các xe, trung vị +133 ms so với +4 ms trên cam01. Dữ liệu ủng hộ kiểm tra đồng bộ cả hai nửa nên nhóm giữ phạm vi Rework **cam05 f0–19**. Chưa đủ mẫu để khẳng định độ trễ ở từng frame.
 
 **Đính chính hai con số trong nhật ký.** Ở các dòng `audit_log.csv` về `T10 f3` (92.3 px) và `T8 f14` (98.3 px), đó là khoảng cách tới detection *gần nhất*. Tại đó vận tốc ảnh của xe lên tới 56–69 px/frame và xe ở sát mép ảnh, nên detection được ghép không phải của chính xe đó. Phép ước lượng trên cho các mẫu này Δt âm (−98 và −19 ms), ngược hướng với các mẫu còn lại, nên chúng đã bị loại khỏi phép tính. Hai lượt xem vẫn hợp lệ, vì xe chạy lệch còn xe đỗ khớp. Tuy nhiên độ lớn lỗi đồng bộ nên đọc theo trung vị **9.59 px** và **Δt ≈ +180 ms**, không theo 92–98 px. Nhật ký thuộc commit `lock-d27` nên được giữ nguyên, phần đính chính ghi tại đây.
 
@@ -145,19 +145,19 @@ Cả hai nhóm xe cùng lệch mạnh tại cam01. Không có cờ đồng bộ 
 
 ### 5.3 Vì sao bốn cờ nhãn chỉ cần một lần sửa ID?
 
-Khoảng thời gian f14→15 là 0.1 s. Nếu giữ ID, T3 và T8 đi 9.46 m và 9.09 m. Nếu ghép T3 ở f14 với T8 ở f15 và ngược lại, quãng đường chỉ còn 0.038 m và 0.654 m. Hai chiều dài 4.402 m và 4.312 m cũng đổi chỗ. Tại f15, hộp T3 và T8 vẫn chứa 382 và 367 điểm LiDAR sau lọc nền. Trên cam05, độ lệch hình chiếu của hai hộp ở f15 là 4.41 và 1.06 px. Các số đo ủng hộ lỗi hoán đổi ID `LBL`. Giữ f14 làm mốc, trả ID từ f15 đến f19.
+Khoảng thời gian f14→15 là 0.1 s. Nếu giữ ID, T3 và T8 đi 9.46 m và 9.09 m. Từ T3 ở f14 đến T8 ở f15 là 0.038 m. Từ T8 ở f14 đến T3 ở f15 là 0.654 m. Hai chiều dài 4.402 m và 4.312 m cũng đổi chỗ. Tại f15, hộp T3 và T8 vẫn chứa 382 và 367 điểm LiDAR sau lọc nền. Trên cam05, độ lệch hình chiếu của hai hộp ở f15 là 4.41 và 1.06 px. Các số đo ủng hộ lỗi hoán đổi ID `LBL`. Giữ f14 làm mốc, trả ID từ f15 đến f19.
 
-### 5.4 Xác nhận bằng mắt (6 lượt còn lại)
+### 5.4 Đối chiếu 6 lượt xem ảnh với số liệu
 
 Sau lần chạy duy nhất, nhóm dùng 6 lượt còn lại của quỹ (dòng 26–31 trong [nhật ký](audit_log.csv), người xem P1). Không chạy lại bộ kiểm tra và không đổi ngưỡng. Các lượt xem được chọn trước, dựa trên số liệu hình học: trước và sau điểm đổi cho xe đỗ, một xe chạy để so, và trước và sau bước nhảy ID.
 
 | Lượt | Frame / track / camera | Người xem thấy | Cờ được xác nhận |
 | --: | --- | --- | --- |
 | 1 | f11 · T5 (đỗ) · cam01 | Khít | Mốc sạch trước f12 |
-| 2 | f12 · T5 (đỗ) · cam01 | **Lệch** | `calib_step`, `calib_cusum` |
+| 2 | f12 · T5 (đỗ) · cam01 | **Lệch** | `calib_step` tại f12 |
 | 3 | f12 · T9 (chạy) · cam01 | **Lệch**, cùng kiểu xe đỗ | Calibration, không phải đồng bộ |
 | 4 | f14 · T3 · cam05 | Khít | Mốc trước bước nhảy |
 | 5 | f15 · T3 · cam05 | Khít một xe thật | `implied_speed`, `phys_accel_jump` (T3) |
 | 6 | f15 · T8 · cam05 | Khít một xe thật | `implied_speed`, `phys_accel_jump` (T8) |
 
-**Precision hold-out = 6/6** (đúng/đã xem), mẫu nhỏ. Xe đỗ và xe chạy cùng lệch từ f12, đúng dấu hiệu calibration (`SNS`). Ở lượt 5–6, hai cuboid vẫn khít xe thật chứ không rơi vào nền trống, nên đây là đổi ID (`LBL`) chứ không phải đặt hộp sai. Kết hợp với phép nối chéo (0.038 m và 0.654 m) ở mục 5.3. Sáu cờ này không gộp vào precision 19/19 và recall 7/7 của 01–04. Coach chấm độ chính xác theo đáp án hold-out.
+Nhóm đánh giá **6/6 cờ đúng** khi kết hợp ảnh với dữ liệu hình học. Năm cờ có lượt xem đúng camera hoặc track trong khoảng frame báo. Riêng `calib_cusum` báo f13–19, nhóm kiểm bằng chuỗi số liệu ở mục 5.2. Ảnh cam01 dừng ở f12. Trên cam05, T8 tại f14 chỉ được đối chiếu bằng số liệu. Xe đỗ và xe chạy cùng lệch từ f12, đúng dấu hiệu calibration (`SNS`). Ở lượt 5–6, hai cuboid vẫn khít xe thật. Kết quả này cùng với phép nối chéo ở mục 5.3 củng cố kết luận đổi ID (`LBL`). Sáu cờ này không gộp vào precision 19/19 và recall 7/7 của 01–04. Coach chấm độ chính xác theo đáp án hold-out.

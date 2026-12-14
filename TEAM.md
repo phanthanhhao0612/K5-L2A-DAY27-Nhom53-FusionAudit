@@ -18,7 +18,7 @@ Nhóm có 4 thành viên. Dùng cột `Bí danh` (`P1` … `P4`) khi ghi cột `
 |   3 | Đào Quang Tuấn | 2A202603194 | - | P3 | Trưởng nhật ký kiêm Điều phối (`audit_log.csv`, giữ quỹ 30 lượt, `check_report.md`, `group_report.md`, 5 slide `present.pdf`; phụ trách CVAT `sequence_03`) |
 |   4 | Nguyễn Đại | 2A202603072 | - | P4 | Trưởng QC (`qc6.csv`, `decision.md`, phân biệt calibration/đồng bộ, kiểm mỗi nhận định có một con số; phụ trách CVAT `sequence_04`) |
 
-Chia sequence 01–04 cho các máy: `sequence_01` (P1), `sequence_02` (P2), `sequence_03` (P3), `sequence_04` (P4). Trưởng nhật ký (P3) là người duy nhất ghi `ket-qua/audit_log.csv` để quỹ 30 lượt không bị đếm trùng (P1–P4 lần lượt ghi nhận 6, 4, 8 và 6 lượt, còn 6/30 lượt).
+Chia sequence 01–04 cho các máy: `sequence_01` (P1), `sequence_02` (P2), `sequence_03` (P3), `sequence_04` (P4). Trưởng nhật ký (P3) là người duy nhất ghi `ket-qua/audit_log.csv` để quỹ 30 lượt không bị đếm trùng (01–04 dùng 24 lượt. P1 xem thêm 6 lượt trên 05. Tổng theo P1–P4 lần lượt là 12, 4, 8 và 6 lượt, đã dùng 30/30).
 
 ## Ghi nhận T1 · Ba nhân chứng (frame 0, sequence 01)
 
