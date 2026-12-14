@@ -5,7 +5,7 @@
 - **Họ tên:** Đào Quang Tuấn
 - **MSSV:** 2A202603194
 - **Email:** -
-- **Bí danh & vai trò trong nhóm:** `P3` — Trưởng nhật ký kiêm Điều phối (quản lý độc quyền `ket-qua/audit_log.csv` giữ quỹ ≤ 30 lượt, lập bảng precision `ket-qua/check_report.md`, tổng hợp `report/team/group_report.md` và thiết kế 6 slide `ket-qua/present.pdf`; phụ trách CVAT `sequence_03`).
+- **Bí danh & vai trò trong nhóm:** `P3` — Trưởng nhật ký kiêm Điều phối (quản lý độc quyền `ket-qua/audit_log.csv` giữ quỹ ≤ 30 lượt, lập bảng precision `ket-qua/check_report.md`, tổng hợp `report/team/group_report.md` và thiết kế 5 slide `ket-qua/present.pdf` cùng slide demo `ket-qua/tinh-nang/demo_fusion_doctor.pdf`; phụ trách CVAT `sequence_03`).
 
 ## 2. Phần việc phụ trách và đóng góp cụ thể
 
@@ -23,7 +23,7 @@
 
 - Ghi và kiểm soát toàn bộ 24 dòng trong [ket-qua/audit_log.csv](../../ket-qua/audit_log.csv) (trong đó trực tiếp kiểm 8 lượt cho `sequence_03`, dòng 12–19) và xác nhận 9/9 cờ trong [ket-qua/flags_03.csv](../../ket-qua/flags_03.csv).
 - Lập bảng Precision, nhật ký chỉnh ngưỡng trên `sequence_02` và bảng Nhánh B/C trong [ket-qua/check_report.md](../../ket-qua/check_report.md).
-- Biên soạn [report/team/group_report.md](group_report.md) và 6 slide trình bày [ket-qua/present.pdf](../../ket-qua/present.pdf).
+- Biên soạn [report/team/group_report.md](group_report.md) 5 slide trình bày [ket-qua/present.pdf](../../ket-qua/present.pdf) và slide demo [demo_fusion_doctor.pdf](../../ket-qua/tinh-nang/demo_fusion_doctor.pdf).
 
 ## 4. Exit ticket (3 câu)
 

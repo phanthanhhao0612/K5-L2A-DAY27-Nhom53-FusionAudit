@@ -93,7 +93,7 @@ Công cụ chọn mẫu theo hình học trước khi đọc nhật ký. Với c
 | 04 | 6 | 2 | 2/2 |
 | **Tổng** | **24** | **12** | **11/12** |
 
-Khớp khi trùng cả sequence, frame, camera và track. Tại 02/cam01 f10, thuật toán chọn T4, nhóm đã xem T6. Danh sách đề xuất ngắn hơn 12/24 lượt (50%). Chưa có lần kiểm độc lập chứng minh chỉ cần 12 lượt để xác nhận đủ 7 lỗi. Quỹ thực tế vẫn là **24/30**, còn **6 lượt**.
+Khớp khi trùng cả sequence, frame, camera và track. Tại 02/cam01 f10, thuật toán chọn T4, nhóm đã xem T6. Danh sách đề xuất ngắn hơn 12/24 lượt (50%). Chưa có lần kiểm độc lập chứng minh chỉ cần 12 lượt để xác nhận đủ 7 lỗi. Quỹ thực tế trên 01–04 là **24 lượt**. 6 lượt còn lại được dùng để xác nhận hold-out 05, tổng **30/30**.
 
 ### Giới hạn và cách kiểm chứng
 
@@ -102,9 +102,9 @@ Khớp khi trùng cả sequence, frame, camera và track. Tại 02/cam01 f10, th
 - Gợi ý sửa nhãn cần người kiểm lại, nhất là khi vật bị che khuất. Công cụ chỉ nhận sequence 01–04, không xử lý hold-out.
 - **AI** hỗ trợ viết và rà soát mã, báo cáo, slide từ số liệu tổng hợp. Đối chiếu bằng cách chạy lại 01–04, so từng cờ với CSV, so đề xuất với nhật ký và tính lại độ lệch trước/sau. Không đưa ảnh camera vào AI.
 
-## Kịch bản demo 2 phút · slide 6
+## Kịch bản demo 2 phút · [slide demo](tinh-nang/demo_fusion_doctor.pdf)
 
 - **0–20 giây** — Giới thiệu 01/cam03 f8 và câu hỏi nên sửa cuboid hay hiệu chuẩn camera.
 - **20–80 giây** — Chạy lệnh trên. Mở báo cáo, chỉ điểm đổi CUSUM f8, kết quả thử bù yaw và độ trễ của 03/cam05.
-- **80–105 giây** — Đối chiếu 0/48 với 48/48. Mở bảng cuối, chỉ ra lựa chọn T4 khác T6 trong nhật ký và giải thích vì sao còn 6 lượt.
+- **80–105 giây** — Đối chiếu 0/48 với 48/48. Mở bảng cuối, chỉ ra lựa chọn T4 khác T6 trong nhật ký và giải thích vì sao để dành 6 lượt cho hold-out.
 - **105–120 giây** — Nêu giới hạn của quét một trục và nhu cầu kiểm tra độc lập trước khi áp dụng.

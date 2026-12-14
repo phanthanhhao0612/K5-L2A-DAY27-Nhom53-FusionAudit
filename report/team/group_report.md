@@ -23,12 +23,18 @@
   - **Tách Calibration vs Đồng bộ định lượng:**
     - `sequence_01 cam03` (`f8–19`): xe đỗ nhảy `1.37 -> 18.71 px`, xe chạy nhảy `2.89 -> 20.53 px`, CUSUM tĩnh báo đúng điểm đổi **frame 8** (`S_max = 167.4 px`), hồi quy `a = -0.100 ≈ 0`, `b = +20.70 px`, góc xoay sai `+0.90°` → **Calibration (`SNS`)**.
     - `sequence_03 cam05` (`f0–19`): xe đỗ khớp sát (`2.08 px`), xe chạy lệch mạnh (`9.59 px`; `f0–9: 12.48 px`), CUSUM tĩnh = `0.0 px`, hồi quy `a = +1.981 px/(m/s)`, `b = +1.28 px`, độ trễ ước lượng `Δt ≈ +179.4 ms` → **Đồng bộ thời gian (`SNS` / `PRC`)**.
-- **Quỹ lượt mở ảnh đã dùng:** **`24 / 30` lượt** (`sequence_01`: 6, `sequence_02`: 4, `sequence_03`: 8, `sequence_04`: 6; tối đa `2/3` lượt mỗi track; còn dự phòng **`6` lượt** cho `sequence_05`). Chi tiết trong [ket-qua/audit_log.csv](../../ket-qua/audit_log.csv).
+- **Quỹ lượt mở ảnh đã dùng:** **`24 / 30` lượt** (`sequence_01`: 6, `sequence_02`: 4, `sequence_03`: 8, `sequence_04`: 6; tối đa `2/3` lượt mỗi track) cho thực hành, cộng **`6` lượt** cho hold-out `sequence_05`, tổng **`30 / 30`**. Chi tiết trong [ket-qua/audit_log.csv](../../ket-qua/audit_log.csv).
 
 ## 3. Kết quả sequence kiểm tra (`sequence_05` hold-out)
 
-- Chưa nhận gói `day27_holdout_seq05.zip`. [Tệp hold-out](../../ket-qua/flags_holdout.csv) chỉ có tiêu đề cột. Chưa có kết quả để đánh giá. Sau khi đẩy tag `lock-d27` và nhận gói từ coach, nhóm sẽ chạy đúng một lần với ngưỡng tại mốc khóa.
-- Trong [ket-qua/qc6.csv](../../ket-qua/qc6.csv) và [ket-qua/decision.md](../../ket-qua/decision.md), cả 3 camera của `sequence_05` được ghi là `sync_signature = chua_kiem`, `verdict = Hold` kèm điều kiện chạy 1 lần sau `lock-d27` và dùng tối đa `6` lượt mở ảnh dự phòng để xác nhận cờ.
+Đã chạy **đúng một lần** sau tag `lock-d27` (`3b23e40`) với mã và ngưỡng giữ nguyên. [CSV hold-out](../../ket-qua/flags_holdout.csv) có **6 cờ**, quy về hai vấn đề sau khi [đối chiếu số liệu](../../ket-qua/check_report.md).
+
+| Phạm vi | Kết quả | Quyết định |
+| --- | --- | --- |
+| cam01 f12–19 | 2 cờ calibration. Ngoại tham số đổi +0.70° tại f12, `calib_step` báo 0.75°, CUSUM vượt ngưỡng ở f13. Loại T3/T8, trung vị xe đỗ tăng 2.31 → 13.78 px, xe chạy tăng 2.27 → 11.64 px. | Rework ngoại tham số từ f12, mã SNS. |
+| T3 và T8 ở bước f14→15 | 2 cờ tốc độ (95 / 91 m/s) và 2 cờ gia tốc (947 / 943 m/s²). Ghép chéo ID làm quãng đường giảm từ 9.46 / 9.09 m xuống 0.038 / 0.654 m. | Rework ID f15–19, mã LBL. Giữ hình học hộp. |
+
+Sau lần chạy, nhóm dùng 6 lượt còn lại của quỹ để xem ảnh. Xe đỗ T5 khít ở f11 rồi lệch ở f12. Xe chạy T9 lệch cùng kiểu ở f12, khẳng định đây là calibration. Cuboid T3 và T8 vẫn khít xe thật ở f14 và f15, khẳng định đây là đổi ID chứ không phải đặt hộp sai. **Precision hold-out 6/6** (đúng/đã xem), tính riêng. Kết quả 19/19 và 7/7 ở mục 2 chỉ áp dụng cho 01–04.
 
 ## 4. Quyết định bàn giao và điều kiện
 
@@ -38,7 +44,7 @@ Phiếu QC gắn cờ nhãn 3D với camera dùng để kiểm chứng. Khi mã 
 - **`sequence_02`:** **Release** toàn bộ sequence (`cam01/03/05`, `T1..T10`, `0` cờ trên cả 11 luật, đã kiểm mẫu 4 lượt).
 - **`sequence_03`:** **Rework** `cam05 f0–19` (`SNS/PRC`, đồng bộ lại timestamp sau khi kiểm tra chiều bù với `Δt ≈ +179.4 ms`, để `abs(a) < 0.5 px/(m/s)`), **Rework** `T2 f6–9` (`LBL`, xoay trả yaw `180°`), và **Rework** cặp `T4–T6 f12–19` (`LBL`, tách hoán đổi ID tại `f11->12`); **Release** cảm biến `cam01`, `cam03`.
 - **`sequence_04`:** **Rework** `T5 f0–19` (`LBL`, thu gọn `l` từ `9.50 m` về `~4.77 m` khớp LiDAR) và **Rework** `T90 f4–11` (`MDL/LBL`, xóa box ma `0` điểm LiDAR, `IoU = 0.04`); **Release** cảm biến cả 3 camera (riêng `cam03` sạch hoàn toàn và không chứa `T5`/`T90`).
-- **`sequence_05`:** **Hold** (`chua_kiem`) chờ gói hold-out từ coach sau tag `lock-d27`.
+- **`sequence_05`:** **Rework** cam01 f12–19 và cặp ID T3/T8 f15–19. **Release** cảm biến cam01 f0–11, cam03 và cam05. Dòng cam05 trong QC6 ghi việc sửa nhãn chung vì thấy được cả hai track ở f14 và f15.
 
 ## 5. Tổng hợp đóng góp và phần nâng cao
 
@@ -49,5 +55,5 @@ Phiếu QC gắn cờ nhãn 3D với camera dùng để kiểm chứng. Khi mã 
   - [2A202603072_NguyenDai.md](2A202603072_NguyenDai.md)
 - **Xưởng tính năng CVAT** — [Ba thẻ tính năng và cách đo](../../ket-qua/cvat_features.md) được triển khai trong [Fusion Doctor](../../ket-qua/tinh-nang/fusion_doctor.py). Mô phỏng bù yaw −0.90° tại 01/cam03 f8–19 giảm trung vị từ 18.71 xuống 2.24 px. Trên cùng 48 quan sát xe đỗ dùng để chọn góc, số quan sát dưới 0.5° tăng từ 0/48 lên 48/48.
 - [Báo cáo HTML](../../ket-qua/tinh-nang/fusion_doctor_report.html) đề xuất 12 lượt, 11/12 khớp nhật ký. Tại 02/cam01 f10, công cụ chọn T4 còn nhóm xem T6. Đây là so sánh hồi cứu. Nhóm thực tế dùng 24 lượt.
-- **Trình bày** — [5 slide chính và 1 slide demo](../../ket-qua/present.pdf). Slide 4 ghi trạng thái chờ hold-out.
-- **Kiểm tra hỗ trợ AI** — Dùng mã và số liệu để rà soát báo cáo, slide và công cụ. Đã đối chiếu 41 dòng sức khỏe track và 19 cờ với kết quả chạy lại 01–04, kiểm quỹ lượt bằng nhật ký và tính lại góc bù. Không cung cấp ảnh camera cho AI.
+- **Trình bày** — [5 slide](../../ket-qua/present.pdf), đúng yêu cầu T6; slide demo Xưởng tính năng tách riêng tại [tinh-nang/demo_fusion_doctor.pdf](../../ket-qua/tinh-nang/demo_fusion_doctor.pdf). Slide 4 trình bày 6 cờ hold-out và slide 5 nêu điều kiện bàn giao.
+- **Kiểm tra hỗ trợ AI** — Dùng mã và số liệu để rà soát báo cáo, slide và công cụ. Đã đối chiếu 41 dòng sức khỏe track và 19 cờ với kết quả chạy lại 01–04, kiểm quỹ lượt bằng nhật ký và tính lại góc bù. Trên 05, đối chiếu bước đổi ngoại tham số với độ lệch hai nhóm xe và so quãng đường giữ ID với ghép chéo ID. Kiểm thêm phạm vi đồng bộ 03/cam05 theo từng xe bằng [sync_dt_per_track.py](../../ket-qua/tinh-nang/sync_dt_per_track.py): Δt khoảng +180 ms ở cả f0–9 và f10–19, so với khoảng +4 ms ở camera đối chứng ([check_report.md, mục 3.3](../../ket-qua/check_report.md)). Không cung cấp ảnh camera cho AI.

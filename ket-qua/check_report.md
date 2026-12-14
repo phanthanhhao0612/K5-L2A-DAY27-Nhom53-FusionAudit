@@ -2,7 +2,7 @@
 
 ## 1. Bảng Precision theo từng luật (kết quả thực hành trước hold-out)
 
-Quỹ lượt mở ảnh đã sử dụng cho thực hành `sequence_01..04`: **24 / 30 lượt** (còn dự phòng **6 lượt** cho `sequence_05` hold-out). Mọi luật phát sinh cờ trên `sequence_01..04` đều đã được kiểm chứng toàn bộ (`19/19` cờ, đạt yêu cầu ≥ 3 cờ hoặc tất cả nếu ít hơn).
+Quỹ lượt mở ảnh đã sử dụng: **24 lượt** cho thực hành `sequence_01..04` và **6 lượt** cho hold-out `sequence_05`, tổng **30 / 30 lượt**. Mọi luật phát sinh cờ trên `sequence_01..04` đều đã được kiểm chứng toàn bộ (`19/19` cờ, đạt yêu cầu ≥ 3 cờ hoặc tất cả nếu ít hơn).
 
 | Luật | Nhóm | Sequence | Cờ báo | Đã xem | Đúng | Sai | Precision (đúng/đã xem) | Ghi chú |
 | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
@@ -66,9 +66,98 @@ Hai đại lượng góc có ý nghĩa khác nhau. `calib_step` quy đổi độ
 | `sequence_04` | `cam03` | 1.79 | 2.92 | +1.12 | `0.0` / — | +0.089 | +2.34 | Sạch |
 | `sequence_04` | `cam05` | 3.08 | 2.31 | −0.78 | `0.8` / — | −0.115 | +4.03 | Sạch (cảm biến; có lỗi nhãn `T5`, `T90`) |
 
+### 3.3 Kiểm chứng phạm vi đồng bộ `sequence_03 cam05` theo từng xe (f0–19 hay chỉ f0–9?)
+
+Luật `moving_only` chỉ báo f0–9, vì sau f9 xe T8 và T10 rời khung nên trung vị chênh lệch theo frame chỉ còn tính trên ít xe chạy. Để biết lỗi có kéo dài sang f10–19 không, nhóm ước lượng độ trễ theo **từng xe chạy, từng frame**: `Δt = (offset · v_img) / |v_img|²`. Phép tính chỉ giữ quan sát có vận tốc ảnh ≥ 3 px/frame và detection cách tâm chiếu < 30 px. Lệnh chạy lại:
+
+```text
+python ket-qua/tinh-nang/sync_dt_per_track.py sequence_03 cam05
+```
+
+| Camera | Trung vị Δt toàn chuỗi | f0–9 | f10–19 | Ghi chú |
+| --- | ---: | ---: | ---: | --- |
+| `03/cam05` | **+180 ms** (n=33) | +186 ms (n=25) | **+133 ms** (n=8) | T7 giữ ổn định: f10 +172, f11 +164, f13 +168, f15 +113, f18 +153 ms |
+| `03/cam01` (đối chứng) | +4 ms (n=48) | +7 ms | +4 ms | Cùng xe T7–T10, cùng thời điểm |
+| `03/cam03` (đối chứng) | +11 ms (n=55) | +12 ms | +4 ms | |
+| `02/cam05` (sequence sạch) | +4 ms (n=53) | +5 ms | +4 ms | Dao động từng mẫu trong khoảng ±60 ms |
+| `01/cam03` (ca calibration) | −3 ms (n=52) | +4 ms | −61 ms | Sau f8, giá trị nhảy dấu, từ −641 đến +27 ms: mô hình trễ không khớp, đúng với lỗi xoay camera |
+
+Kết luận: cùng một xe (T7) trễ khoảng 150–200 ms suốt f0–18 trên cam05, trong khi trên cam01 và cam03 chỉ trễ quanh 0 ms. Vậy lỗi đồng bộ kéo dài **f0–19**. `moving_only` chỉ báo f0–9 là do giới hạn mẫu, không phải do lỗi tự hết. Phạm vi Rework `cam05 f0–19` được giữ nguyên.
+
+**Đính chính hai con số trong nhật ký.** Ở các dòng `audit_log.csv` về `T10 f3` (92.3 px) và `T8 f14` (98.3 px), đó là khoảng cách tới detection *gần nhất*. Tại đó vận tốc ảnh của xe lên tới 56–69 px/frame và xe ở sát mép ảnh, nên detection được ghép không phải của chính xe đó. Phép ước lượng trên cho các mẫu này Δt âm (−98 và −19 ms), ngược hướng với các mẫu còn lại, nên chúng đã bị loại khỏi phép tính. Hai lượt xem vẫn hợp lệ, vì xe chạy lệch còn xe đỗ khớp. Tuy nhiên độ lớn lỗi đồng bộ nên đọc theo trung vị **9.59 px** và **Δt ≈ +180 ms**, không theo 92–98 px. Nhật ký thuộc commit `lock-d27` nên được giữ nguyên, phần đính chính ghi tại đây.
+
 ---
 
 ## 4. Ước lượng Recall (Nhánh C)
 
 - **Nhánh C — Recall = `7 / 7`** (mẫu số = 7 lỗi độc lập mà nhóm đã xác nhận bằng rà soát toàn bộ `track_health_01..04.csv`, điểm LiDAR, hình chiếu 2D–3D và 24 lượt kiểm chứng: ① `seq01 cam03 f8–19` calib, ② `seq01 T3 f10–19` size drift, ③ `seq03 cam05 f0–19` đồng bộ, ④ `seq03 T2 f6–9` yaw flip, ⑤ `seq03 T4↔T6 f11–12` ID swap, ⑥ `seq04 T5 f0–19` size quá khổ, ⑦ `seq04 T90 f4–11` box ma; **lưu ý đây là ước lượng recall dựa trên tập lỗi nhóm tìm được, không có nhãn chuẩn golden**).
 - Riêng trên `sequence_03 cam05`, luật gốc `moving_only` chỉ gắn cờ `f0–9` (chênh lệch ở f10–19 nằm trong khoảng `1.37–5.82 px`, dưới ngưỡng `6.0 px`), còn luật mở rộng Nhánh C `sync_vel_reg` gắn cờ trên cửa sổ hồi quy `f0–19`. Hệ số dốc ở hai nửa lần lượt là `+2.17` và `+1.74 px/(m/s)`. Cả hai đều vượt 0.5. Chọn kiểm lại toàn chuỗi, không suy ra độ trễ ở từng frame từ hồi quy chung.
+
+## 5. Hold-out · Sequence 05
+
+### 5.1 Mốc chạy và đầu ra
+
+Chạy **một lần** lúc 11:18:11 ngày 14/12/2026 (GMT+7), sau tag `lock-d27` tại `3b23e40`. Khi chạy, HEAD là `91021cd`. Đã đối chiếu mã kiểm tra, mã hình học và ngưỡng với tag, không có thay đổi. Lệnh đã thực hiện được ghi để truy vết. **Không chạy lại trên 05.**
+
+```text
+python scripts/fusion_checks_l2.py --seq data/sequence_05 --thresholds ket-qua/thresholds.yaml --out ket-qua/flags_holdout.csv
+```
+
+Nhật ký lần chạy, chép từ `local/holdout-run.txt` (thư mục `local/` không được commit):
+
+```text
+Start 2026-12-14T11:18:11.8298971+07:00
+tag 3b23e40b5d5b6b178c2308f52821f76c6b271d07
+HEAD 91021cdacb7b3140a25bb55549639d6787ddaa9e
+SHA256 thresholds 5654AD3FAB4E45B7EB95DA1FEE9A2D024E869002AFD17219A500ADAA796945C5
+SHA256 checker 7CF706A0C6681D414B196E84247A2655E59C46627592E87191DEC467C6FD1657
+SHA256 zip 21804093BEEA0E147C4A07A706CA7F20BAE288DD4D7FA575ED76DE1833C0792D
+sequence_05: 6 flags -> ket-qua/flags_holdout.csv
+Exit 0
+SHA256 result 43052C7ACBB08F77F9A1C797076C1B855161A7A068F3E1E8A5040A667A16C3D1
+```
+
+Coach có thể kiểm `thresholds.yaml` và `scripts/fusion_checks_l2.py` tại tag bằng `git diff lock-d27 -- ket-qua/thresholds.yaml scripts/` (kết quả rỗng).
+
+Mã thoát 0. SHA-256 của CSV gốc (bản sao chưa điền cột kiểm ảnh: `local/flags_holdout.raw.csv`) ngay sau khi chạy, theo định dạng xuống dòng CRLF, là `43052c7acbb08f77f9a1c797076c1b855161a7a068f3e1e8a5040a667a16c3d1`.
+
+| Dòng CSV | Luật | Đối tượng | Frame báo | Giá trị |
+| --- | --- | --- | --- | --- |
+| 2 | `calib_step` | cam01 | 12–19 | 0.75° |
+| 3–4 | `implied_speed` | T3 / T8 | 14–15 | 95 / 91 m/s |
+| 5 | `calib_cusum` | cam01 | 13–19 | Đỉnh 74.5 px, trung vị 13.5 px |
+| 6–7 | `phys_accel_jump` | T3 / T8 | 14–15 | 947 / 943 m/s² |
+
+### 5.2 Vì sao chọn f12 cho cam01?
+
+Tại f12, ma trận ngoại tham số của cam01 thay đổi tương ứng góc xoay +0.70°. Trung vị độ lệch chung tăng từ 2.82 px ở f11 lên 12.37 px ở f12, vượt mốc 8.73 px. Cờ `calib_step` ghi 0.75° là góc tương đương từ độ lệch hình chiếu trên đoạn lỗi. CUSUM tích lũy trên xe đỗ đạt khoảng 8.96 px ở f12, vượt ngưỡng 12 px ở f13. Độ trễ một frame của CUSUM giải thích vì sao hai cờ cùng trỏ về một lỗi.
+
+Để tránh gán nhầm trạng thái đỗ/chạy sau đổi ID, bảng đối chứng dưới đây loại riêng T3 và T8. Các track còn lại được chia theo tốc độ trung vị với mốc 1 m/s. Số trong ngoặc là số quan sát track–frame có hình chiếu ghép được với detection 2D. Đây là phép đối chiếu sau chạy, không thay đổi đầu ra hoặc ngưỡng.
+
+| Camera | Frame | Xe đỗ, px (n) | Xe chạy, px (n) |
+| --- | --- | ---: | ---: |
+| cam01 | 0–11 | 2.31 (60) | 2.27 (33) |
+| cam01 | 12–19 | 13.78 (40) | 11.64 (16) |
+| cam03 | 0–19 | 2.28 (80) | 2.63 (49) |
+| cam05 | 0–19 | 2.28 (80) | 2.09 (43) |
+
+Cả hai nhóm xe cùng lệch mạnh tại cam01. Không có cờ đồng bộ ở cả ba camera. Đề xuất sửa calibration cam01 từ f12, mã `SNS`.
+
+### 5.3 Vì sao bốn cờ nhãn chỉ cần một lần sửa ID?
+
+Khoảng thời gian f14→15 là 0.1 s. Nếu giữ ID, T3 và T8 đi 9.46 m và 9.09 m. Nếu ghép T3 ở f14 với T8 ở f15 và ngược lại, quãng đường chỉ còn 0.038 m và 0.654 m. Hai chiều dài 4.402 m và 4.312 m cũng đổi chỗ. Tại f15, hộp T3 và T8 vẫn chứa 382 và 367 điểm LiDAR sau lọc nền. Trên cam05, độ lệch hình chiếu của hai hộp ở f15 là 4.41 và 1.06 px. Các số đo ủng hộ lỗi hoán đổi ID `LBL`. Giữ f14 làm mốc, trả ID từ f15 đến f19.
+
+### 5.4 Xác nhận bằng mắt (6 lượt còn lại)
+
+Sau lần chạy duy nhất, nhóm dùng 6 lượt còn lại của quỹ (dòng 26–31 trong [nhật ký](audit_log.csv), người xem P1). Không chạy lại bộ kiểm tra và không đổi ngưỡng. Các lượt xem được chọn trước, dựa trên số liệu hình học: trước và sau điểm đổi cho xe đỗ, một xe chạy để so, và trước và sau bước nhảy ID.
+
+| Lượt | Frame / track / camera | Người xem thấy | Cờ được xác nhận |
+| --: | --- | --- | --- |
+| 1 | f11 · T5 (đỗ) · cam01 | Khít | Mốc sạch trước f12 |
+| 2 | f12 · T5 (đỗ) · cam01 | **Lệch** | `calib_step`, `calib_cusum` |
+| 3 | f12 · T9 (chạy) · cam01 | **Lệch**, cùng kiểu xe đỗ | Calibration, không phải đồng bộ |
+| 4 | f14 · T3 · cam05 | Khít | Mốc trước bước nhảy |
+| 5 | f15 · T3 · cam05 | Khít một xe thật | `implied_speed`, `phys_accel_jump` (T3) |
+| 6 | f15 · T8 · cam05 | Khít một xe thật | `implied_speed`, `phys_accel_jump` (T8) |
+
+**Precision hold-out = 6/6** (đúng/đã xem), mẫu nhỏ. Xe đỗ và xe chạy cùng lệch từ f12, đúng dấu hiệu calibration (`SNS`). Ở lượt 5–6, hai cuboid vẫn khít xe thật chứ không rơi vào nền trống, nên đây là đổi ID (`LBL`) chứ không phải đặt hộp sai. Kết hợp với phép nối chéo (0.038 m và 0.654 m) ở mục 5.3. Sáu cờ này không gộp vào precision 19/19 và recall 7/7 của 01–04. Coach chấm độ chính xác theo đáp án hold-out.
